@@ -8,11 +8,22 @@ import { list } from "./commands/list.js";
 import { mergeConfig } from "./commands/merge-config.js";
 import { open } from "./commands/open.js";
 import { refresh } from "./commands/refresh.js";
+import { isInGitRepo } from "./lib/git.js";
+
+const REPO_OPTIONAL_COMMANDS = new Set(["close", "completions"]);
 
 program
   .name("wt")
   .description("Quickly create and manage Git worktrees with random names")
-  .version("0.1.0");
+  .version("0.1.0")
+  .hook("preAction", (_thisCommand, actionCommand) => {
+    if (REPO_OPTIONAL_COMMANDS.has(actionCommand.name())) return;
+    if (!isInGitRepo()) {
+      console.error("Error: Not inside a git repository.");
+      console.error("Run this command from within a git repository.");
+      process.exit(1);
+    }
+  });
 
 program
   .command("close")

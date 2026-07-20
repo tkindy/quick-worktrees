@@ -2,6 +2,15 @@ import { execSync } from "node:child_process";
 import { existsSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 
+export function isInGitRepo(cwd?: string): boolean {
+  try {
+    execSync("git rev-parse --is-inside-work-tree", { stdio: "ignore", cwd });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function getRepoRoot(cwd?: string): string {
   return execSync("git rev-parse --show-toplevel", { encoding: "utf-8", cwd }).trim();
 }
