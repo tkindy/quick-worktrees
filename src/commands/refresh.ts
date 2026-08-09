@@ -1,6 +1,6 @@
-import { execSync } from "node:child_process";
 import { getRepoRoot } from "../lib/git.js";
 import { loadConfig } from "../lib/config.js";
+import { runSetupScript } from "../lib/setup.js";
 
 export function refresh(): void {
   const config = loadConfig();
@@ -13,8 +13,5 @@ export function refresh(): void {
 
   const worktreePath = getRepoRoot();
   console.log(`Running setup script in: ${worktreePath}`);
-  execSync(`/bin/bash -c ${JSON.stringify(setupScript)}`, {
-    cwd: worktreePath,
-    stdio: "inherit",
-  });
+  runSetupScript(worktreePath, setupScript);
 }

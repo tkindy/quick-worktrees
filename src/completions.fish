@@ -17,4 +17,5 @@ complete --command wt --condition "__fish_seen_subcommand_from finish" --short-o
 complete --command wt --condition "__fish_seen_subcommand_from start" --arguments "(git branch --format='%(refname:short)')" --description "Branch"
 complete --command wt --condition "__fish_seen_subcommand_from start" --short-option e --long-option existing --description "Checkout an existing branch instead of creating a new one"
 complete --command wt --condition "__fish_seen_subcommand_from start" --short-option b --long-option branch-name --exclusive --description "Use a custom branch name instead of a random one"
+complete --command wt --condition "__fish_seen_subcommand_from start" --long-option no-open --description "Run the setup script inline instead of in an iTerm window, and print the worktree path"
 complete --command wt --condition "__fish_seen_subcommand_from completions" --short-option s --long-option shell --exclusive --arguments "fish" --description "Shell type"

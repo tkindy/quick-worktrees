@@ -36,6 +36,7 @@ program
   .argument("[ref]", "Branch name or commit SHA to base the worktree on (defaults to the repo's default branch)")
   .option("-e, --existing", "Checkout an existing branch instead of creating a new one")
   .option("-b, --branch-name <name>", "Use a custom branch name instead of a random one")
+  .option("--no-open", "Run the setup script inline instead of in an iTerm window, and print the worktree path")
   .action(start);
 
 program

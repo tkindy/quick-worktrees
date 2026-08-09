@@ -9,6 +9,7 @@ import { copyPaths } from "../lib/copy.js";
 import { saveConfigBase } from "../lib/config-base.js";
 import { focusOrOpenWorktree, openInNewWindow } from "../lib/iterm.js";
 import { setCachedWindowId } from "../lib/cache.js";
+import { runSetupScript } from "../lib/setup.js";
 
 function reuseWorktree(
   worktreePath: string,
@@ -105,17 +106,25 @@ function makeNewWorktree(
   return worktreePath;
 }
 
-function openExistingWorktree(branch: string): boolean {
+function useExistingWorktree(branch: string, open: boolean): boolean {
   const worktree = getWorktreeByBranch(branch);
   if (!worktree) return false;
 
-  focusOrOpenWorktree(worktree.path);
+  if (open) {
+    focusOrOpenWorktree(worktree.path);
+  } else {
+    console.log(worktree.path);
+  }
   return true;
 }
 
-export function start(ref?: string, options?: { existing?: boolean; branchName?: string }): void {
+export function start(
+  ref?: string,
+  options?: { existing?: boolean; branchName?: string; open?: boolean },
+): void {
   const existing = options?.existing;
   const customName = options?.branchName;
+  const open = options?.open ?? true;
 
   if (existing && !ref) {
     console.error("Error: --existing requires a branch name");
@@ -127,7 +136,7 @@ export function start(ref?: string, options?: { existing?: boolean; branchName?:
     process.exit(1);
   }
 
-  if (existing && openExistingWorktree(ref!)) {
+  if (existing && useExistingWorktree(ref!, open)) {
     return;
   }
 
@@ -166,6 +175,14 @@ export function start(ref?: string, options?: { existing?: boolean; branchName?:
   }
 
   const setupScript = config?.scripts?.setup;
+
+  if (!open) {
+    if (setupScript) {
+      runSetupScript(worktreePath, setupScript);
+    }
+    console.log(worktreePath);
+    return;
+  }
 
   console.log(`Opening iTerm window in: ${worktreePath}`);
   const windowId = openInNewWindow(worktreePath, setupScript);
