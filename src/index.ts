@@ -74,4 +74,9 @@ program
   .option("-s, --shell <shell>", "Shell type", "fish")
   .action(completions);
 
-program.parse();
+function reportError(error: unknown): never {
+  console.error(`Error: ${error instanceof Error ? error.message : String(error)}`);
+  process.exit(1);
+}
+
+program.parseAsync().catch(reportError);
