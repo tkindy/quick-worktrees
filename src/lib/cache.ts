@@ -1,125 +1,116 @@
-import { existsSync, readFileSync, writeFileSync, mkdirSync, renameSync, unlinkSync } from "node:fs";
-import { join, dirname } from "node:path";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 import { homedir } from "node:os";
 
-function sleep(ms: number): void {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
-}
+type SessionCache = Record<string, string>;
 
-interface WindowCache {
-  [worktreePath: string]: number;
-}
-
-function getCachePath(): string {
-  return join(homedir(), ".wt", "window-cache.json");
-}
-
-function getLockPath(): string {
-  return join(homedir(), ".wt", "window-cache.lock");
-}
-
-function ensureCacheDir(): void {
-  const dir = join(homedir(), ".wt");
-  if (!existsSync(dir)) {
-    mkdirSync(dir, { recursive: true });
-  }
+function hasErrorCode(error: unknown, code: string): boolean {
+  return error instanceof Error && "code" in error && error.code === code;
 }
 
 function isProcessRunning(pid: number): boolean {
   try {
     process.kill(pid, 0);
     return true;
-  } catch {
-    return false;
+  } catch (error) {
+    return !hasErrorCode(error, "ESRCH");
   }
 }
 
-function acquireLock(): void {
-  ensureCacheDir();
-  const lockPath = getLockPath();
-  const maxAttempts = 100;
-  const retryDelayMs = 50;
+function acquireLock(): () => void {
+  const cacheDir = join(homedir(), ".wt");
+  mkdirSync(cacheDir, { recursive: true });
+  const lockPath = join(cacheDir, "session-cache.lock");
+  const candidate = mkdtempSync(join(cacheDir, ".session-lock-"));
+  const owner = `${process.pid}-${basename(candidate)}`;
+  const ownerPath = join(lockPath, owner);
+  const deadline = Date.now() + 30_000;
+  const waitSignal = new Int32Array(new SharedArrayBuffer(4));
 
-  for (let attempt = 0; attempt < maxAttempts; attempt++) {
-    try {
-      writeFileSync(lockPath, String(process.pid), { flag: "wx" });
-      return;
-    } catch (err: unknown) {
-      if (err instanceof Error && "code" in err && err.code === "EEXIST") {
-        try {
-          const pid = parseInt(readFileSync(lockPath, "utf-8"), 10);
-          if (!isProcessRunning(pid)) {
-            unlinkSync(lockPath);
-            continue;
-          }
-        } catch {
-          try {
-            unlinkSync(lockPath);
-          } catch {}
-          continue;
-        }
-
-        sleep(retryDelayMs);
-        continue;
+  try {
+    writeFileSync(join(candidate, owner), "");
+    while (Date.now() < deadline) {
+      try {
+        // Rename can replace an empty directory, but an active lock contains its owner file.
+        renameSync(candidate, lockPath);
+        return () => rmSync(ownerPath, { force: true });
+      } catch (error) {
+        if (!hasErrorCode(error, "ENOTEMPTY") && !hasErrorCode(error, "EEXIST")) throw error;
       }
-      throw err;
-    }
-  }
 
+      for (const entry of readdirSync(lockPath)) {
+        const pid = Number.parseInt(entry, 10);
+        // The unique owner filename lets a stale-lock cleanup preserve a successor's lock.
+        if (pid > 0 && !isProcessRunning(pid)) {
+          rmSync(join(lockPath, entry), { force: true });
+        }
+      }
+      Atomics.wait(waitSignal, 0, 0, 50);
+    }
+  } finally {
+    rmSync(candidate, { recursive: true, force: true });
+  }
   throw new Error("Could not acquire cache lock");
 }
 
-function releaseLock(): void {
-  try {
-    unlinkSync(getLockPath());
-  } catch {}
-}
-
 function withLock<T>(fn: () => T): T {
-  acquireLock();
+  const release = acquireLock();
   try {
     return fn();
   } finally {
-    releaseLock();
+    release();
   }
 }
 
-function readCache(): WindowCache {
-  const path = getCachePath();
-  if (!existsSync(path)) {
-    return {};
-  }
+function getCachePath(): string {
+  return join(homedir(), ".wt", "session-cache.json");
+}
+
+function readCache(): SessionCache {
   try {
-    return JSON.parse(readFileSync(path, "utf-8"));
-  } catch {
-    return {};
+    const cache: unknown = JSON.parse(readFileSync(getCachePath(), "utf-8"));
+    return cache && typeof cache === "object" && !Array.isArray(cache)
+      ? cache as SessionCache
+      : {};
+  } catch (error) {
+    if (hasErrorCode(error, "ENOENT") || error instanceof SyntaxError) return {};
+    throw error;
   }
 }
 
-function writeCache(cache: WindowCache): void {
+function writeCache(cache: SessionCache): void {
   const cachePath = getCachePath();
-  const tempPath = join(dirname(cachePath), `.window-cache.${process.pid}.tmp`);
+  const tempPath = join(dirname(cachePath), `.session-cache.${process.pid}.tmp`);
   writeFileSync(tempPath, JSON.stringify(cache, null, 2));
   renameSync(tempPath, cachePath);
 }
 
-export function getCachedWindowId(worktreePath: string): number | null {
-  const cache = readCache();
-  return cache[worktreePath] ?? null;
-}
-
-export function setCachedWindowId(worktreePath: string, windowId: number): void {
-  withLock(() => {
+export function getOrCreateCachedSession(
+  worktreePath: string,
+  sessionExists: (sessionId: string) => boolean,
+  createSession: () => string,
+): { sessionId: string; created: boolean } {
+  return withLock(() => {
     const cache = readCache();
-    cache[worktreePath] = windowId;
+    const cached = cache[worktreePath];
+    if (typeof cached === "string" && sessionExists(cached)) {
+      return { sessionId: cached, created: false };
+    }
+
+    const sessionId = createSession();
+    cache[worktreePath] = sessionId;
     writeCache(cache);
+    return { sessionId, created: true };
   });
 }
 
-export function removeCachedWindow(worktreePath: string): void {
-  withLock(() => {
+export function removeCachedSession(worktreePath: string): string | undefined {
+  return withLock(() => {
     const cache = readCache();
+    const sessionId = cache[worktreePath];
+    if (typeof sessionId !== "string") return;
     delete cache[worktreePath];
     writeCache(cache);
+    return sessionId;
   });
 }

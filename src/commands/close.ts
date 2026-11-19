@@ -1,19 +1,10 @@
-import { getRepoRoot } from "../lib/git.js";
-import { closeCurrentWindow } from "../lib/iterm.js";
-import { removeCachedWindow } from "../lib/cache.js";
+import { closeSession } from "../lib/rex.js";
 
 export function close(): void {
-  if (!process.env.ITERM_SESSION_ID) {
-    console.error("Error: Not running in an iTerm session");
-    process.exit(1);
+  const sessionId = process.env.REX_SESSION;
+  if (!sessionId) {
+    throw new Error("Run wt close from inside a Rex session");
   }
 
-  try {
-    const worktreePath = getRepoRoot();
-    removeCachedWindow(worktreePath);
-  } catch {
-    // Not in a git repo, just close the window
-  }
-
-  closeCurrentWindow();
+  closeSession(sessionId);
 }

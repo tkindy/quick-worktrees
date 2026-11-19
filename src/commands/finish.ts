@@ -1,8 +1,8 @@
 import { basename, join } from "node:path";
 import { homedir } from "node:os";
 import { getRepoRoot, isWorktree, hasUncommittedChanges, getCurrentBranch, getMainWorktreePath, getMainRepoName, deleteBranch, detachHead, resetWorktree, listWorktrees, isGraphiteManaged, getDefaultBranch, branchHasCommitsBeyond, markWorktreeAvailable } from "../lib/git.js";
-import { closeCurrentWindow } from "../lib/iterm.js";
-import { removeCachedWindow } from "../lib/cache.js";
+import { closeSession } from "../lib/rex.js";
+import { removeCachedSession } from "../lib/cache.js";
 import { loadConfig } from "../lib/config.js";
 import {
   getConfigDiffStat,
@@ -168,13 +168,14 @@ export async function finish(
   }
 
   resetWorktree(worktreePath);
+  const sessionId = removeCachedSession(worktreePath);
   markWorktreeAvailable(worktreePath);
   console.log("Worktree cleaned up and ready for reuse");
 
-  removeCachedWindow(worktreePath);
-
-  if (!remote && process.env.ITERM_SESSION_ID) {
-    await waitForKey("Press any key to close this window...");
-    closeCurrentWindow();
+  if (!remote && sessionId && sessionId === process.env.REX_SESSION) {
+    if (process.stdin.isTTY) {
+      await waitForKey("Press any key to close this Rex session...");
+    }
+    closeSession(sessionId);
   }
 }

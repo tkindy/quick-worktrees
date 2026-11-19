@@ -27,7 +27,7 @@ program
 
 program
   .command("close")
-  .description("Close the current iTerm window")
+  .description("Close the current Rex session")
   .action(close);
 
 program
@@ -36,7 +36,7 @@ program
   .argument("[ref]", "Branch name or commit SHA to base the worktree on (defaults to the repo's default branch)")
   .option("-e, --existing", "Checkout an existing branch instead of creating a new one")
   .option("-b, --branch-name <name>", "Use a custom branch name instead of a random one")
-  .option("--no-open", "Run the setup script inline instead of in an iTerm window, and print the worktree path")
+  .option("--no-open", "Run setup inline and print the worktree path without opening a Rex session")
   .action(start);
 
 program
@@ -49,7 +49,7 @@ program
 
 program
   .command("open")
-  .description("Open an existing worktree in iTerm")
+  .description("Open an existing worktree in Rex")
   .argument("<name>", "Worktree directory name or branch name")
   .action(open);
 

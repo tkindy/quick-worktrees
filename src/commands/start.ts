@@ -7,8 +7,7 @@ import { generateRandomWord } from "../lib/names.js";
 import { loadConfig } from "../lib/config.js";
 import { copyPaths } from "../lib/copy.js";
 import { saveConfigBase } from "../lib/config-base.js";
-import { focusOrOpenWorktree, openInNewWindow } from "../lib/iterm.js";
-import { setCachedWindowId } from "../lib/cache.js";
+import { openWorktreeSession } from "../lib/rex.js";
 import { runSetupScript } from "../lib/setup.js";
 
 function reuseWorktree(
@@ -113,7 +112,7 @@ function useExistingWorktree(branch: string, open: boolean): boolean {
   if (!worktree) return false;
 
   if (open) {
-    focusOrOpenWorktree(worktree.path);
+    openWorktreeSession(worktree.path);
   } else {
     console.log(worktree.path);
   }
@@ -186,9 +185,5 @@ export function start(
     return;
   }
 
-  console.log(`Opening iTerm window in: ${worktreePath}`);
-  const windowId = openInNewWindow(worktreePath, setupScript);
-  if (windowId !== null) {
-    setCachedWindowId(worktreePath, windowId);
-  }
+  openWorktreeSession(worktreePath, { fresh: true, setupScript });
 }

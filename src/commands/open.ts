@@ -1,7 +1,7 @@
 import { basename, join } from "node:path";
 import { homedir } from "node:os";
 import { getMainRepoName, listWorktrees } from "../lib/git.js";
-import { focusOrOpenWorktree } from "../lib/iterm.js";
+import { openWorktreeSession } from "../lib/rex.js";
 
 export function open(name: string): void {
   const repoName = getMainRepoName();
@@ -20,5 +20,5 @@ export function open(name: string): void {
     process.exit(1);
   }
 
-  focusOrOpenWorktree(worktree.path);
+  openWorktreeSession(worktree.path);
 }

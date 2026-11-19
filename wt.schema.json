@@ -14,7 +14,7 @@
       "properties": {
         "setup": {
           "type": "string",
-          "description": "Shell command to run in the new worktree's iTerm window after creation"
+          "description": "Shell command to run in the new worktree's Rex session after creation"
         }
       }
     },
