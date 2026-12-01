@@ -1,4 +1,4 @@
-import { execSync } from "node:child_process";
+import { execSync, spawnSync } from "node:child_process";
 import { existsSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 
@@ -129,13 +129,20 @@ export function resetWorktree(worktreePath: string): void {
   execSync("git clean -fd", { cwd: worktreePath, stdio: "inherit" });
 }
 
-export function isGraphiteManaged(branch: string, cwd?: string): boolean {
+export function isGhStackManaged(branch: string, cwd: string): boolean {
+  const { status, stdout } = spawnSync("gh", ["stack", "view", "--json"], {
+    cwd,
+    encoding: "utf-8",
+    stdio: ["ignore", "pipe", "ignore"],
+  });
+
+  // A branch that's in multiple stacks requires disambiguation.
+  if (status === 6) return true;
+  if (status !== 0) return false;
+
   try {
-    execSync(`gt info "${branch}"`, {
-      stdio: "ignore",
-      cwd,
-    });
-    return true;
+    const stack = JSON.parse(stdout) as { branches?: { name: string }[] } | null;
+    return Array.isArray(stack?.branches) && stack.branches.some((entry) => entry?.name === branch);
   } catch {
     return false;
   }

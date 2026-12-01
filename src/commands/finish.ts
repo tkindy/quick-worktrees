@@ -1,6 +1,6 @@
 import { basename, join } from "node:path";
 import { homedir } from "node:os";
-import { getRepoRoot, isWorktree, hasUncommittedChanges, getCurrentBranch, getMainWorktreePath, getMainRepoName, deleteBranch, detachHead, resetWorktree, listWorktrees, isGraphiteManaged, getDefaultBranch, branchHasCommitsBeyond, markWorktreeAvailable } from "../lib/git.js";
+import { getRepoRoot, isWorktree, hasUncommittedChanges, getCurrentBranch, getMainWorktreePath, getMainRepoName, deleteBranch, detachHead, resetWorktree, listWorktrees, isGhStackManaged, getDefaultBranch, branchHasCommitsBeyond, markWorktreeAvailable } from "../lib/git.js";
 import { closeSession } from "../lib/rex.js";
 import { removeCachedSession } from "../lib/cache.js";
 import { loadConfig } from "../lib/config.js";
@@ -41,6 +41,7 @@ function confirm(message: string): Promise<boolean> {
 
 async function decideBranchDeletion(
   branch: string,
+  worktreePath: string,
   mainWorktreePath: string,
   force: boolean,
   keepBranch: boolean,
@@ -48,8 +49,8 @@ async function decideBranchDeletion(
   if (force) return true;
   if (keepBranch) return false;
 
-  if (isGraphiteManaged(branch, mainWorktreePath)) {
-    console.log(`Keeping Graphite-managed branch '${branch}'`);
+  if (isGhStackManaged(branch, worktreePath)) {
+    console.log(`Keeping gh stack-managed branch '${branch}'`);
     return false;
   }
 
@@ -153,14 +154,14 @@ export async function finish(
   const branch = getCurrentBranch(worktreePath);
 
   if (branch) {
-    detachHead(worktreePath);
-
     const shouldDelete = await decideBranchDeletion(
       branch,
+      worktreePath,
       mainWorktreePath,
       force,
       keepBranch,
     );
+    detachHead(worktreePath);
     if (shouldDelete) {
       deleteBranch(branch, mainWorktreePath);
       console.log(`Branch '${branch}' deleted`);
