@@ -1,5 +1,5 @@
 import { execSync, spawnSync } from "node:child_process";
-import { existsSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 
 export function isInGitRepo(cwd?: string): boolean {
@@ -212,4 +212,13 @@ export function branchHasCommitsBeyond(
     { encoding: "utf-8", cwd },
   ).trim();
   return parseInt(count, 10) > 0;
+}
+
+export function getWorktreeCreatedAt(worktreePath: string): number {
+  const stats = statSync(getWorktreeGitDir(worktreePath));
+  return stats.birthtimeMs || stats.ctimeMs;
+}
+
+export function removeWorktree(worktreePath: string): void {
+  execSync(`git worktree remove --force "${worktreePath}"`, { stdio: "inherit" });
 }

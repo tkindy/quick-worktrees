@@ -28,6 +28,8 @@ Put the `rex` CLI on PATH and enable Remote Control in Rex for automatic session
 
 **Non-interactive use:** `wt start --no-open` runs the setup script inline and prints the worktree path as the last line of stdout. Pair with `wt finish --force` for cleanup without prompts.
 
+**Trimming:** `wt trim [--keep N]` removes idle (available) worktrees, newest first by creation time, until N (default 5) remain. In-use worktrees are never removed.
+
 **Worktree naming:** `{repo-name}-{random-word}` placed in parent directory of current repo
 
 **Optional config:** Repos can have `wt.json` with `scripts.setup` to run in a new worktree session and `copyPaths` array for files/directories to copy (e.g., `.idea`, `.claude`)

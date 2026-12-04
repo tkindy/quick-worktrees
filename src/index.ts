@@ -8,6 +8,7 @@ import { list } from "./commands/list.js";
 import { mergeConfig } from "./commands/merge-config.js";
 import { open } from "./commands/open.js";
 import { refresh } from "./commands/refresh.js";
+import { trim } from "./commands/trim.js";
 import { isInGitRepo } from "./lib/git.js";
 
 const REPO_OPTIONAL_COMMANDS = new Set(["close", "completions"]);
@@ -57,6 +58,13 @@ program
   .command("list")
   .description("List worktrees for the current repo")
   .action(list);
+
+program
+  .command("trim")
+  .description("Remove idle worktrees, keeping the oldest ones")
+  .option("-k, --keep <count>", "Total number of worktrees to keep", "5")
+  .option("-n, --dry-run", "Show which worktrees would be removed")
+  .action(trim);
 
 program
   .command("refresh")
