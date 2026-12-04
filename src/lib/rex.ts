@@ -65,6 +65,17 @@ export function openWorktreeSession(
   }
 }
 
+// A pane keeps its REX_BLOCK when its tab moves between sessions, so ask Rex which session holds it now.
+export function getCurrentSessionId(): string | undefined {
+  if (!process.env.REX_BLOCK) return;
+  try {
+    const { session_id: sessionId } = JSON.parse(runRex("whoami", "--json"));
+    return typeof sessionId === "string" ? sessionId : undefined;
+  } catch {
+    return;
+  }
+}
+
 export function closeSession(sessionId: string): void {
   runRex("kill", sessionId);
 }

@@ -1,7 +1,7 @@
-import { closeSession } from "../lib/rex.js";
+import { closeSession, getCurrentSessionId } from "../lib/rex.js";
 
 export function close(): void {
-  const sessionId = process.env.REX_SESSION;
+  const sessionId = getCurrentSessionId();
   if (!sessionId) {
     throw new Error("Run wt close from inside a Rex session");
   }
